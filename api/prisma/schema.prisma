@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RequestType {
+  ADD
+  MODIFY
+  DELETE
+}
+
+enum RequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum AccessType {
+  APPLICATION
+  APPLICATION_CLASS
+  DATA_SHARE
+  PUBLIC_FOLDER
+  MAIL_LIST
+}
+
+enum AccessAction {
+  ADD
+  REMOVE
+}
+
+model User {
+  id            String    @id @default(cuid())
+  employeeId    String?   @unique
+  userId        String    @unique
+  firstName     String
+  lastName      String
+  middleInitial String?
+  workPhone     String?
+  extension     String?
+  facilitator   String?
+  costCenter    String?
+  companyCode   String?
+  jobTitle      String?
+  userType      String    @default("STANDARD")
+  isEmployee    Boolean   @default(true)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  requests  Request[]
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model Request {
+  id          String        @id @default(cuid())
+  requestType RequestType
+  status      RequestStatus @default(DRAFT)
+  userId      String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  submittedAt DateTime?
+
+  user          User?                 @relation(fields: [userId], references: [id])
+  demographics  RequestDemographics?
+  accessItems   RequestAccessItem[]
+  notifications RequestNotification[]
+  auditLogs     AuditLog[]
+
+  @@map("requests")
+}
+
+model RequestDemographics {
+  id            String  @id @default(cuid())
+  requestId     String  @unique
+  firstName     String
+  lastName      String
+  middleInitial String?
+  workPhone     String?
+  extension     String?
+  facilitator   String?
+  costCenter    String?
+  companyCode   String?
+  jobTitle      String?
+  userType      String  @default("STANDARD")
+  isEmployee    Boolean @default(true)
+  userId        String?
+  comments      String?
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("request_demographics")
+}
+
+model Application {
+  id          String  @id @default(cuid())
+  name        String
+  code        String  @unique
+  description String?
+  category    String?
+  isActive    Boolean @default(true)
+
+  accessItems RequestAccessItem[]
+
+  @@map("applications")
+}
+
+model ApplicationClass {
+  id          String  @id @default(cuid())
+  name        String
+  code        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  accessItems RequestAccessItem[]
+
+  @@map("application_classes")
+}
+
+model DataShare {
+  id          String  @id @default(cuid())
+  name        String
+  path        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  accessItems RequestAccessItem[]
+
+  @@map("data_shares")
+}
+
+model PublicFolder {
+  id          String  @id @default(cuid())
+  name        String
+  path        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  accessItems RequestAccessItem[]
+
+  @@map("public_folders")
+}
+
+model MailList {
+  id          String  @id @default(cuid())
+  name        String
+  email       String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  accessItems RequestAccessItem[]
+
+  @@map("mail_lists")
+}
+
+model RequestAccessItem {
+  id             String       @id @default(cuid())
+  requestId      String
+  accessType     AccessType
+  action         AccessAction @default(ADD)
+  applicationId  String?
+  appClassId     String?
+  dataShareId    String?
+  publicFolderId String?
+  mailListId     String?
+
+  request          Request           @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  application      Application?      @relation(fields: [applicationId], references: [id])
+  applicationClass ApplicationClass? @relation(fields: [appClassId], references: [id])
+  dataShare        DataShare?        @relation(fields: [dataShareId], references: [id])
+  publicFolder     PublicFolder?     @relation(fields: [publicFolderId], references: [id])
+  mailList         MailList?         @relation(fields: [mailListId], references: [id])
+
+  @@map("request_access_items")
+}
+
+model RequestNotification {
+  id        String  @id @default(cuid())
+  requestId String
+  email     String
+  name      String?
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("request_notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  requestId String?
+  userId    String?
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+  createdBy String?
+
+  request Request? @relation(fields: [requestId], references: [id])
+  user    User?    @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model ReferenceJobTitle {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  label    String
+  isActive Boolean @default(true)
+
+  @@map("ref_job_titles")
+}
+
+model ReferenceUserType {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  label    String
+  isActive Boolean @default(true)
+
+  @@map("ref_user_types")
+}
